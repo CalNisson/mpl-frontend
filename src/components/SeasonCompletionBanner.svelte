@@ -33,9 +33,34 @@
     return m?.winner_id != null || m?.winnerId != null || m?.is_double_loss === true || m?.isDoubleLoss === true;
   }
 
-  $: undecidedCount = Array.isArray(matches) ? matches.filter((m) => !isMatchDecided(m)).length : 0;
-  $: allMatchesComplete = Array.isArray(matches) && matches.length > 0 && undecidedCount === 0;
-  $: showBanner = !!leagueId && !!activeSeason?.id && canComplete && allMatchesComplete;
+  $: undecidedCount = Array.isArray(matches)
+    ? matches.filter((m) => !isMatchDecided(m)).length
+    : 0;
+
+  $: allMatchesComplete =
+    Array.isArray(matches) &&
+    matches.length > 0 &&
+    undecidedCount === 0;
+
+  $: playoffMatches = Array.isArray(matches)
+    ? matches.filter((m) => m?.is_playoff === true || m?.isPlayoff === true)
+    : [];
+
+  $: finalsMatch = playoffMatches.find(
+    (m) => (m?.playoff_round ?? m?.playoffRound ?? "").toString().toLowerCase() === "finals"
+  );
+
+  $: finalsComplete =
+    !!finalsMatch &&
+    (finalsMatch?.winner_id != null || finalsMatch?.winnerId != null);
+
+  $: showBanner =
+    !!leagueId &&
+    !!activeSeason?.id &&
+    canComplete &&
+    !loading &&
+    allMatchesComplete &&
+    finalsComplete;
 
   async function loadCompletionState() {
     if (!leagueId) {
@@ -74,7 +99,7 @@
   }
 
   async function onCompleteSeason() {
-    if (!activeSeason?.id || completing) return;
+    if (!showBanner || completing) return;
 
     const ok = window.confirm(
       `Complete ${activeSeason?.name ?? "this season"}? This locks the season, awards badges, and records the champion/MVP.`
